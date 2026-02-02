@@ -70,8 +70,33 @@ const App = () => {
     }
   };
 
-  const onLibraryPress = () =>
-    launchImageLibrary({ mediaType: 'photo', quality: 1 }, handleResponse);
+  const requestGalleryPermission = async () => {
+    if (Platform.OS === 'android') {
+      // Android 13+ uses READ_MEDIA_IMAGES
+      if (Number(Platform.Version) >= 33) {
+        const granted = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.READ_MEDIA_IMAGES,
+        );
+        return granted === PermissionsAndroid.RESULTS.GRANTED;
+      } else {
+        // Older versions use READ_EXTERNAL_STORAGE
+        const granted = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.READ_EXTERNAL_STORAGE,
+        );
+        return granted === PermissionsAndroid.RESULTS.GRANTED;
+      }
+    }
+    return true;
+  };
+
+  const onLibraryPress = async () => {
+    // Often on modern Android, you can skip this check and launchImageLibrary will just work,
+    // but if you want to be 100% safe:
+    const hasPermission = await requestGalleryPermission();
+    if (hasPermission) {
+      await launchImageLibrary({ mediaType: 'photo', quality: 1 }, handleResponse);
+    }
+  };
 
   return (
     <SafeAreaProvider>
